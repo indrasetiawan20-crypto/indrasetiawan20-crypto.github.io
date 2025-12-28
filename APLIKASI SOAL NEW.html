@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADMINISTRASI PJOK - TIM KKGO MAJALENGKA</title>
+    <script src="https://unpkg.com/docx@7.1.1/build/index.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        :root { --primary: #1e293b; --accent: #0ea5e9; --success: #10b981; --danger: #ef4444; --warning: #f59e0b; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f1f5f9; margin: 0; padding: 20px; }
+        .container { max-width: 1100px; margin: auto; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; }
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; border-bottom: 5px solid var(--accent); }
+        .header-content { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+        .tab-nav { display: flex; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+        .tab-btn { padding: 15px 25px; border: none; background: none; cursor: pointer; font-weight: bold; color: #64748b; }
+        .tab-btn.active { color: var(--accent); border-bottom: 3px solid var(--accent); }
+        .content { padding: 25px; }
+        .toolbar { background: #f1f5f9; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+        .card { background: #fff; border: 1px solid #e2e8f0; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .btn { padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; color: white; transition: 0.2s; font-size: 13px; }
+        .btn-blue { background: var(--accent); }
+        .btn-green { background: var(--success); }
+        .btn-red { background: var(--danger); }
+        .btn-dark { background: var(--primary); }
+        .btn-orange { background: var(--warning); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #e2e8f0; padding: 12px; text-align: left; font-size: 13px; }
+        th { background: #f8fafc; }
+        .hidden { display: none; }
+        .preview-img { max-height: 80px; margin-top: 5px; display: block; border-radius: 4px; border: 1px solid #ddd; }
+        .action-btns { display: flex; gap: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="header-content">
+            <img src="LOGO PEMDA.jpg" height="70" onerror="this.src='https://via.placeholder.com/70?text=PEMDA'">
+            <div>
+                <h1 style="margin:0; font-size:22px;">TIM KKGO KECAMATAN MAJALENGKA</h1>
+                <p style="margin:5px 0 0; font-size:14px; opacity:0.9;">TP 2025/2026 - Kaidah Penulisan Soal Terbaru</p>
+            </div>
+            <img src="image_d21ea6.jpg" height="70" onerror="this.src='https://via.placeholder.com/70?text=KKGO'">
+        </div>
+    </header>
+
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab(event, 'kurikulum')">📂 DATA KURIKULUM</button>
+        <button class="tab-btn" onclick="switchTab(event, 'banksoal')">📝 BANK SOAL</button>
+    </div>
+
+    <div class="content">
+        <div class="toolbar">
+            <button class="btn btn-dark" onclick="backupDB()">💾 BACKUP DATA</button>
+            <button class="btn btn-dark" onclick="document.getElementById('importInput').click()">📂 PULIHKAN DATA</button>
+            <input type="file" id="importInput" class="hidden" accept=".json" onchange="restoreDB(this)">
+            <span id="statusDB" style="margin-left:auto; font-size:12px; color:var(--success); font-weight:bold;">Sistem Siap</span>
+        </div>
+
+        <div id="kurikulum" class="tab-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h2 style="margin:0;">Repositori CP & TP</h2>
+                <button class="btn btn-green" onclick="openFormKur()">➕ TAMBAH DATA</button>
+            </div>
+
+            <div id="formKur" class="card hidden">
+                <input type="hidden" id="editKurId">
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+                    <div class="form-group"><label>Fase</label><select id="fFase"><option>A</option><option>B</option><option>C</option></select></div>
+                    <div class="form-group"><label>Kelas</label><input type="number" id="fKelas" placeholder="1-6"></div>
+                    <div class="form-group"><label>Semester</label><select id="fSem"><option>1</option><option>2</option></select></div>
+                </div>
+                <div class="form-group"><label>Capaian Pembelajaran (CP)</label><textarea id="fCp" rows="2"></textarea></div>
+                <div id="tpInputs"></div>
+                <button class="btn btn-blue" style="font-size:11px;" onclick="addTPField('')">+ TAMBAH TP</button>
+                <div style="text-align:right; margin-top:15px;">
+                    <button class="btn btn-dark" onclick="closeForm('formKur')">BATAL</button>
+                    <button class="btn btn-green" onclick="saveKur()">SIMPAN DATA</button>
+                </div>
+            </div>
+
+            <table>
+                <thead><tr><th>Kelas</th><th>Sem</th><th>CP</th><th>Daftar TP</th><th width="120">Aksi</th></tr></thead>
+                <tbody id="tblKurBody"></tbody>
+            </table>
+        </div>
+
+        <div id="banksoal" class="tab-content hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h2 style="margin:0;">Bank Soal Digital</h2>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-green" onclick="openFormSoal()">➕ BUAT SOAL</button>
+                    <button class="btn btn-blue" onclick="exportWord()">📄 CETAK KE WORD</button>
+                </div>
+            </div>
+
+            <div id="formSoal" class="card hidden">
+                <input type="hidden" id="editSoalId">
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+                    <div class="form-group"><label>Tipe</label><select id="sType" onchange="checkSoalType()"><option value="PG">Pilihan Ganda</option><option value="Essay">Essay Terbatas</option></select></div>
+                    <div class="form-group"><label>Kelas</label><select id="sKelas" onchange="loadTP()"></select></div>
+                    <div class="form-group"><label>Pilih TP</label><select id="sTP"></select></div>
+                </div>
+                <div class="form-group">
+                    <label>Redaksi Soal (Gunakan ... tengah, .... akhir)</label>
+                    <textarea id="sTanya" rows="3" oninput="cekKaidah(this)"></textarea>
+                    <input type="file" id="fImgS" onchange="showPv(this, 'pvS')">
+                    <div id="pvS"></div>
+                </div>
+
+                <div id="pgBox">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                        <div class="form-group"><label>Opsi a</label><input type="text" id="oa"><input type="file" onchange="showPv(this, 'pa')"><div id="pa"></div></div>
+                        <div class="form-group"><label>Opsi b</label><input type="text" id="ob"><input type="file" onchange="showPv(this, 'pb')"><div id="pb"></div></div>
+                        <div class="form-group" id="rowC"><label>Opsi c</label><input type="text" id="oc"><input type="file" onchange="showPv(this, 'pc')"><div id="pc"></div></div>
+                        <div class="form-group" id="rowD"><label>Opsi d</label><input type="text" id="od"><input type="file" onchange="showPv(this, 'pd')"><div id="pd"></div></div>
+                    </div>
+                    <label>Kunci Jawaban</label><select id="sKunci" style="width:100px;"></select>
+                </div>
+                <div style="text-align:right; margin-top:15px;">
+                    <button class="btn btn-dark" onclick="closeForm('formSoal')">BATAL</button>
+                    <button class="btn btn-blue" onclick="saveSoal()">SIMPAN SOAL</button>
+                </div>
+            </div>
+
+            <div id="soalContainer" style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- DATABASE ---
+let KUR_DB = JSON.parse(localStorage.getItem('kkgo_kur_v2')) || [];
+let SOAL_DB = JSON.parse(localStorage.getItem('kkgo_soal_v2')) || [];
+
+function backupDB() {
+    const data = JSON.stringify({ kur: KUR_DB, soal: SOAL_DB });
+    saveAs(new Blob([data], {type: 'application/json'}), `BACKUP_PJOK_${new Date().getTime()}.json`);
+}
+
+function restoreDB(input) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const res = JSON.parse(e.target.result);
+        KUR_DB = res.kur; SOAL_DB = res.soal;
+        localStorage.setItem('kkgo_kur_v2', JSON.stringify(KUR_DB));
+        localStorage.setItem('kkgo_soal_v2', JSON.stringify(SOAL_DB));
+        location.reload();
+    };
+    reader.readAsText(input.files[0]);
+}
+
+// --- UTILS ---
+function switchTab(e, n) {
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+    document.getElementById(n).classList.remove('hidden');
+    e.currentTarget.classList.add('active');
+    if(n === 'kurikulum') renderKur(); else { renderSoal(); populateKelas(); }
+}
+
+function closeForm(id) { document.getElementById(id).classList.add('hidden'); }
+async function toBase64(file) { if(!file) return null; return new Promise(r => { const f = new FileReader(); f.onload = e => r(e.target.result); f.readAsDataURL(file); }); }
+function showPv(inp, id) { if(inp.files[0]) { const r = new FileReader(); r.onload = e => document.getElementById(id).innerHTML = `<img src="${e.target.result}" class="preview-img">`; r.readAsDataURL(inp.files[0]); } }
+
+// --- KURIKULUM ---
+function openFormKur() { 
+    document.getElementById('editKurId').value = ""; 
+    document.getElementById('tpInputs').innerHTML = ""; 
+    addTPField(''); 
+    document.getElementById('formKur').classList.remove('hidden'); 
+}
+
+function addTPField(v) {
+    const d = document.createElement('div'); d.style = "display:flex; gap:5px; margin-bottom:5px;";
+    d.innerHTML = `<input type="text" class="tp-val" value="${v}" style="flex:1"><button class="btn btn-red" onclick="this.parentElement.remove()">✕</button>`;
+    document.getElementById('tpInputs').appendChild(d);
+}
+
+function saveKur() {
+    const id = document.getElementById('editKurId').value;
+    const tps = Array.from(document.querySelectorAll('.tp-val')).map(i => i.value).filter(x => x.trim() !== "");
+    const data = { 
+        id: id ? parseInt(id) : Date.now(), 
+        fase: document.getElementById('fFase').value, 
+        rombel: document.getElementById('fKelas').value, 
+        sem: document.getElementById('fSem').value, 
+        cp: document.getElementById('fCp').value, 
+        tpSet: tps 
+    };
+
+    if(id) KUR_DB = KUR_DB.map(x => x.id === parseInt(id) ? data : x);
+    else KUR_DB.push(data);
+
+    localStorage.setItem('kkgo_kur_v2', JSON.stringify(KUR_DB));
+    renderKur(); closeForm('formKur');
+}
+
+function renderKur() {
+    const b = document.getElementById('tblKurBody'); b.innerHTML = "";
+    KUR_DB.sort((a,b)=>a.rombel - b.rombel).forEach(d => {
+        b.innerHTML += `<tr>
+            <td>Kelas ${d.rombel}</td><td>${d.sem}</td><td>${d.cp}</td><td>${d.tpSet.join('<br>')}</td>
+            <td>
+                <div class="action-btns">
+                    <button class="btn btn-orange" onclick="editKur(${d.id})">Edit</button>
+                    <button class="btn btn-red" onclick="delKur(${d.id})">Hapus</button>
+                </div>
+            </td>
+        </tr>`;
+    });
+}
+
+function editKur(id) {
+    const d = KUR_DB.find(x => x.id === id);
+    document.getElementById('editKurId').value = d.id;
+    document.getElementById('fFase').value = d.fase;
+    document.getElementById('fKelas').value = d.rombel;
+    document.getElementById('fSem').value = d.sem;
+    document.getElementById('fCp').value = d.cp;
+    document.getElementById('tpInputs').innerHTML = "";
+    d.tpSet.forEach(t => addTPField(t));
+    document.getElementById('formKur').classList.remove('hidden');
+}
+function delKur(id) { if(confirm('Hapus kurikulum ini?')) { KUR_DB = KUR_DB.filter(x=>x.id!==id); localStorage.setItem('kkgo_kur_v2', JSON.stringify(KUR_DB)); renderKur(); } }
+
+// --- BANK SOAL ---
+function openFormSoal() { 
+    document.getElementById('editSoalId').value = ""; 
+    document.getElementById('formSoal').classList.remove('hidden'); 
+    document.getElementById('pvS').innerHTML = "";
+    document.getElementById('pa').innerHTML = ""; document.getElementById('pb').innerHTML = "";
+    document.getElementById('pc').innerHTML = ""; document.getElementById('pd').innerHTML = "";
+}
+
+function populateKelas() {
+    const s = document.getElementById('sKelas'); s.innerHTML = "<option value=''>- Pilih Kelas -</option>";
+    [...new Set(KUR_DB.map(x => x.rombel))].sort().forEach(k => s.innerHTML += `<option value="${k}">${k}</option>`);
+}
+
+function loadTP() {
+    const k = document.getElementById('sKelas').value;
+    const s = document.getElementById('sTP'); s.innerHTML = "";
+    KUR_DB.filter(x => x.rombel == k).forEach(d => d.tpSet.forEach(t => s.innerHTML += `<option value="${t}">${t}</option>`));
+    
+    const isK1 = k == "1";
+    document.getElementById('rowD').classList.toggle('hidden', isK1);
+    const knc = document.getElementById('sKunci');
+    knc.innerHTML = isK1 ? `<option value="a">a</option><option value="b">b</option><option value="c">c</option>` : 
+                           `<option value="a">a</option><option value="b">b</option><option value="c">c</option><option value="d">d</option>`;
+}
+
+function cekKaidah(el) {
+    if(el.value.toUpperCase().includes("KECUALI")) { alert("Kaidah: Kata 'KECUALI' dilarang."); el.value = el.value.replace(/KECUALI/gi, ""); }
+}
+
+async function saveSoal() {
+    let t = document.getElementById('sTanya').value;
+    t = t.replace(/\.\.\.\.\./g, "....").replace(/\.\.\./g, "...");
+    const id = document.getElementById('editSoalId').value;
+
+    const s = {
+        id: id ? parseInt(id) : Date.now(), kelas: document.getElementById('sKelas').value, 
+        tipe: document.getElementById('sType').value, tanya: t, kunci: document.getElementById('sKunci').value,
+        imgS: await toBase64(document.getElementById('fImgS').files[0]) || (id ? SOAL_DB.find(x=>x.id==id).imgS : null)
+    };
+    
+    if(s.tipe === 'PG') {
+        s.opsi = [
+            { t: document.getElementById('oa').value, i: await toBase64(document.querySelectorAll('#pgBox input[type=file]')[0].files[0]) || (id ? SOAL_DB.find(x=>x.id==id).opsi[0].i : null) },
+            { t: document.getElementById('ob').value, i: await toBase64(document.querySelectorAll('#pgBox input[type=file]')[1].files[0]) || (id ? SOAL_DB.find(x=>x.id==id).opsi[1].i : null) },
+            { t: document.getElementById('oc').value, i: await toBase64(document.querySelectorAll('#pgBox input[type=file]')[2].files[0]) || (id ? SOAL_DB.find(x=>x.id==id).opsi[2].i : null) }
+        ];
+        if(s.kelas != "1") s.opsi.push({ t: document.getElementById('od').value, i: await toBase64(document.querySelectorAll('#pgBox input[type=file]')[3].files[0]) || (id ? SOAL_DB.find(x=>x.id==id).opsi[3].i : null) });
+    }
+
+    if(id) SOAL_DB = SOAL_DB.map(x => x.id === parseInt(id) ? s : x);
+    else SOAL_DB.push(s);
+
+    localStorage.setItem('kkgo_soal_v2', JSON.stringify(SOAL_DB));
+    renderSoal(); closeForm('formSoal');
+}
+
+function renderSoal() {
+    const l = document.getElementById('soalContainer'); l.innerHTML = "";
+    SOAL_DB.forEach((s, i) => {
+        l.innerHTML += `<div class="card" style="border-left:5px solid var(--accent)">
+            <small>Kelas ${s.kelas} | ${s.tipe}</small><br>
+            <b>${i+1}.</b> ${s.tanya}
+            <div class="action-btns" style="margin-top:10px; justify-content:flex-end;">
+                <button class="btn btn-orange" style="padding:4px 8px" onclick="editSoal(${s.id})">Edit</button>
+                <button class="btn btn-red" style="padding:4px 8px" onclick="delSoal(${s.id})">Hapus</button>
+            </div>
+        </div>`;
+    });
+}
+
+function editSoal(id) {
+    const s = SOAL_DB.find(x => x.id === id);
+    document.getElementById('editSoalId').value = s.id;
+    document.getElementById('sType').value = s.tipe;
+    document.getElementById('sKelas').value = s.kelas;
+    loadTP();
+    document.getElementById('sTanya').value = s.tanya;
+    document.getElementById('sKunci').value = s.kunci;
+    if(s.tipe === 'PG') {
+        document.getElementById('oa').value = s.opsi[0].t;
+        document.getElementById('ob').value = s.opsi[1].t;
+        document.getElementById('oc').value = s.opsi[2].t;
+        if(s.kelas != "1") document.getElementById('od').value = s.opsi[3].t;
+    }
+    checkSoalType();
+    document.getElementById('formSoal').classList.remove('hidden');
+}
+
+function delSoal(id) { if(confirm('Hapus soal ini?')) { SOAL_DB = SOAL_DB.filter(x=>x.id!==id); localStorage.setItem('kkgo_soal_v2', JSON.stringify(SOAL_DB)); renderSoal(); } }
+
+async function exportWord() {
+    const { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } = docx;
+    const sections = [];
+    const klList = [...new Set(SOAL_DB.map(x => x.kelas))].sort();
+
+    for(let k of klList) {
+        const font = (k == "1" || k == "2") ? "Arial" : "Times New Roman";
+        const soals = SOAL_DB.filter(x => x.kelas == k);
+        const children = [
+            new Paragraph({ children: [new TextRun({ text: `BANK SOAL PJOK KELAS ${k}`, bold: true, size: 32, font })], alignment: AlignmentType.CENTER }),
+            new Paragraph({ text: "", spacing: { after: 300 } })
+        ];
+
+        for(let [idx, s] of soals.entries()) {
+            children.push(new Paragraph({ children: [new TextRun({ text: `${idx+1}. ${s.tanya}`, size: 28, font })], spacing: { before: 200 } }));
+            if(s.imgS) { const b = await (await fetch(s.imgS)).blob(); children.push(new Paragraph({ children: [new ImageRun({ data: b, transformation: { width: 200, height: 120 } })] })); }
+            if(s.tipe === 'PG') {
+                const abc = ['a','b','c','d'];
+                for(let [oi, o] of s.opsi.entries()) {
+                    children.push(new Paragraph({ children: [new TextRun({ text: `   ${abc[oi]}. ${o.t}`, size: 28, font })] }));
+                    if(o.i) { const ob = await (await fetch(o.i)).blob(); children.push(new Paragraph({ children: [new ImageRun({ data: ob, transformation: { width: 100, height: 70 } })], indent: { left: 720 } })); }
+                }
+            } else { children.push(new Paragraph({ children: [new TextRun({ text: "   Jawab: ............................................................................", size: 28, font })] })); }
+        }
+        sections.push({ children });
+    }
+    Packer.toBlob(new Document({ sections })).then(blob => saveAs(blob, "SOAL_PJOK_2025.docx"));
+}
+
+function checkSoalType() { document.getElementById('pgBox').classList.toggle('hidden', document.getElementById('sType').value === 'Essay'); }
+
+// Init
+renderKur(); renderSoal();
+</script>
+</body>
+</html>
